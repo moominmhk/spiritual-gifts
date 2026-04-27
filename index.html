@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>屬靈恩賜問卷調查</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4A90E2">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: "微軟正黑體", sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        h1, h2 { text-align: center; color: #2C3E50; }
+        .alert { background: #e3f2fd; padding: 15px; border-left: 5px solid #2196f3; margin-bottom: 25px; border-radius: 4px; }
+        .question-card { background: #fafafa; padding: 15px; margin-bottom: 15px; border-radius: 8px; border: 1px solid #ddd; }
+        .question-text { font-size: 1.1em; font-weight: bold; margin-bottom: 10px; }
+        .options label { display: block; padding: 8px; cursor: pointer; border-radius: 4px; transition: 0.2s; }
+        .options label:hover { background: #e0e0e0; }
+        button { width: 100%; padding: 15px; background: #4CAF50; color: white; border: none; font-size: 1.2em; border-radius: 8px; cursor: pointer; margin-top: 20px; }
+        button:hover { background: #45a049; }
+        #result-section { display: none; margin-top: 30px; }
+        canvas { max-width: 100%; }
+        .footer { text-align: center; margin-top: 30px; font-size: 0.9em; color: #777; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>屬靈恩賜問卷調查</h1>
+    <div class="alert">
+        <strong>提示：</strong> 這不是考試，所以沒有錯的答案。請回答每一條敘述，不要跳過。請依照自己的立即反應作答。<br><br>
+        5: 這真是我的特徵<br>
+        4: 大部份的時候是如此<br>
+        3: 常常（約50%）是如此<br>
+        2: 有時候（約25%）是如此<br>
+        1: 這不是我的特性
+    </div>
+
+    <form id="quizForm">
+        <div id="questions"></div>
+        <button type="button" onclick="calculateResult()">計算我的屬靈恩賜輪廓</button>
+    </form>
+
+    <div id="result-section">
+        <h2>您的屬靈恩賜輪廓圖</h2>
+        <p style="text-align:center;">較高的意味著那是您比較強的恩賜；較低的意味著是您比較不強的恩賜。</p>
+        <canvas id="giftChart"></canvas>
+    </div>
+    
+    <div class="footer">
+        註:此段的屬靈恩賜問卷調查是節譯自『Jesus on Leadership』一書。
+    </div>
+</div>
+
+<script>
+    // 80 題題庫 (依據文件內容建立)
+    const questions = [
+        "1. 我有能力能夠有效率地將各種想法、資源、時間以及人員組織起來。",
+        "2. 我願意研讀並且預備教導的事工。",
+        "3. 我能夠將上帝的真理運用到特定的場合中。",
+        "4. 我有上帝所賜予的能力來幫助別人、使他(她)們能夠在信心上有所成長。",
+        "5. 我擁有一種特殊的能力、能夠傳達救恩的真理。",
+        "6. 在有需要的時候,我有能力能夠做重要的決定。",
+        "7. 我能夠敏銳於人們所受的傷害。",
+        "8. 我能夠經由透過與人分享我所擁有的來滿足他人的需要、而能夠經驗到其中的喜樂。",
+        "9. 我享受研讀。",
+        "10. 我已能(也曾有過)傳達上帝有關警告與審判的訊息。",
+        "11. 我有能力可以察覺出人們(以及行動、運動)的真正動機為何。",
+        "12. 我有一種特別的能力、能夠在艱困的情況下、依然信靠上帝。",
+        "13. 我有強烈的渴望、能在新教會的建立上有所貢獻。",
+        "14. 我會採取行動去滿足實際上的需要,而不只是在談論或是計劃如何去協助。",
+        "15. 我能享受在我家裡款待賓客。",
+        "16. 我可以調適我自己的引導準則,以便配合那些與我一起配搭的成熟基督徒。",
+        "17. 我能夠委任他人、並且指派有意義的事工。",
+        "18. 我有能力、而且渴望去教導。",
+        "19. 我通常能夠正確地分析狀況。",
+        "20. 我天生就有鼓舞別人的傾向。",
+        "21. 我樂意採取主動來幫助其他基督徒在信心上有所成長。",
+        "22. 我有敏銳的感覺、能察覺到他人的情感,例如,孤單、痛苦、恐懼、忿怒等。",
+        "23. 我是個樂意的捐贈者。",
+        "24. 我願意花時間去挖掘事實。",
+        "25. 我感受到我有來自於上帝要傳達給其他人的訊息。",
+        "26. 當一個人是真誠(誠實)時,我能夠分辨的出來。",
+        "27. 我是個有異象的人，而且有能力將異象以一種能夠感染別人去將此異象實現的方式來傳遞異象。",
+        "28. 我樂意去順服上帝的旨意、而不是去質疑和猶豫。",
+        "29. 我喜歡更積極的參與將福音傳到其他地方。",
+        "30. 為那些有需要的人們做些甚麼,會令我快樂。",
+        "31. 我可以成功的讓一個組群喜樂地去實行它自己組群的事工。",
+        "32. 我能夠讓陌生人覺得自在。",
+        "33. 我有能力計劃學習方式。",
+        "34. 我可以視別出那些需要鼓勵的人。",
+        "35. 我(曾經)訓練基督徒、使他(她)們成為更加願意順服的基督門徒。",
+        "36. 我樂意去做任何能讓其他人來到基督面前的事。",
+        "37. 我能夠吸引那些受了傷的人來我這兒。",
+        "38. 我是個慷慨的捐贈者。",
+        "39. 我有能力去發現新的真理。",
+        "40. 對於一些使得我去表達看法的事件和人們,我有來自聖經的屬靈見解。",
+        "41. 當一個人所行的與上帝的旨意一致時,我能夠感受的到。",
+        "42. 即便事件看起來灰暗,我依然能夠信靠上帝。",
+        "43. 我能夠確定上帝想要一個組群往哪裡去,同時能協助那個組群到達那裡。",
+        "44. 我有強烈的渴望、去將福音帶到那些從未聽說過的地方。",
+        "45. 我享受去接觸那些在我的教會和社區內的新朋友。",
+        "46. 我是敏銳於人們的需要。",
+        "47. 我已經有能力去做有功效而且有效率的計劃,以完成組群的目標。",
+        "48. 當基督徒伙伴們在面臨困難抉擇的掙扎中時,我經常被諮商。",
+        "49. 我思索著如何安慰、鼓勵在我的會眾中的人。",
+        "50. 我能夠為別人提供屬靈的方向。",
+        "51. 我能夠將福音以一種方式呈現給那些尚未相信的人,而他(她)們會接受主以及祂的恩。",
+        "52. 我擁有一種不尋常的能耐去瞭解那些在患難中的人的感受。",
+        "53. 我具有一種強烈的管家意識,是基於認為上帝是擁有萬物。",
+        "54. 我能(會)將直接來自上帝的訊息傳遞給其他人。",
+        "55. 當一個人行在上帝的引導下時,我能夠感受的出來。",
+        "56. 我不斷地試著行在上帝的旨意中,並且預備為神所用。",
+        "57. 我覺得我應該要將福音帶給那些尚未相信耶穌的人們。",
+        "58. 我能敏銳的洞察到別人物質上的需要。",
+        "59. 我精湛於安排正面的、準確的行動步驟。",
+        "60. 在教會中我喜歡認識新朋友、並且讓他(她)們感到受歡迎。",
+        "61. 我能夠用別人能夠瞭解的方式來解釋聖經。",
+        "62. 通常我能夠看見問題的屬靈解決方案。",
+        "63. 我歡迎有任何機會來幫助那些需要安慰、慰藉、鼓勵與協談的人。",
+        "64. 與尚未相信耶穌的人分享福音、我覺得很自在。",
+        "65. 我能夠影響別人去達到上帝給予他(她)們的最高潛能。",
+        "66. 我可以辨識出在他人裡面壓力、困惱的訊息。",
+        "67. 我渴望大方地、不做作的地為那些值得的事工、計劃來奉獻。",
+        "68. 我能夠將許多事實組織成有意義的關聯。",
+        "69. 上帝給我訊息去傳給祂的子民。",
+        "70. 當人們在談論他(她)們的宗教經驗時,我有能夠感受的出他(她)們是否真誠。",
+        "71. 我能夠享受介紹福音給那些不同文化、不同背景的人。",
+        "72. 我能夠享受做一些幫助別人的小事。",
+        "73. 我可以提供清楚、不複雜的介紹。",
+        "74. 我能夠將聖經的真理應用到我教會中特殊的需要。",
+        "75. 上帝透過我去鼓勵別人過個像基督一樣的生命。",
+        "76. 我感受到有需要去協助其他人、讓他(她)們在事工上更有果效。",
+        "77. 我喜歡與那些還不認識耶穌的人談論耶穌。",
+        "78. 我有能耐能夠讓陌生人在我家裡覺得舒適。",
+        "79. 我有廣泛的研究資源、而且知道如何保護資訊。",
+        "80. 我確實感受的到即使是當一種情況似乎是不可能時,它將會變成上帝的榮耀。"
+    ];
+
+    // 動態產生問卷表單
+    const container = document.getElementById("questions");
+    questions.forEach((q, index) => {
+        let qNum = index + 1;
+        container.innerHTML += `
+            <div class="question-card">
+                <div class="question-text">${q}</div>
+                <div class="options">
+                    <label><input type="radio" name="q${qNum}" value="5" required> 5 - 這真是我的特徵</label>
+                    <label><input type="radio" name="q${qNum}" value="4"> 4 - 大部份的時候是如此</label>
+                    <label><input type="radio" name="q${qNum}" value="3"> 3 - 常常（約50%）是如此</label>
+                    <label><input type="radio" name="q${qNum}" value="2"> 2 - 有時候（約25%）是如此</label>
+                    <label><input type="radio" name="q${qNum}" value="1"> 1 - 這不是我的特性</label>
+                </div>
+            </div>
+        `;
+    });
+
+    // 恩賜計分邏輯 (對應PDF的表格矩陣)
+    const giftCategories = {
+        "領導 (Leadership)": [6, 16, 27, 43, 65],
+        "治理 (Administration)": [17, 31, 47, 59, 74], 
+        "教導 (Teaching)": [2, 18, 33, 61, 73],
+        "知識 (Knowledge)": [1, 9, 24, 39, 68, 79],
+        "智慧 (Wisdom)": [3, 19, 48, 62, 74],
+        "先知講道 (Prophecy)": [10, 25, 40, 54, 69],
+        "辨別 (Discernment)": [11, 26, 41, 55, 70],
+        "鼓勵勸勉 (Exhortation)": [20, 34, 49, 63, 75],
+        "牧養 (Shepherding)": [4, 21, 35, 50, 76],
+        "信心 (Faith)": [12, 28, 42, 56, 80],
+        "傳福音 (Evangelism)": [5, 36, 51, 64, 77],
+        "使徒恩賜 (Apostleship)": [13, 29, 44, 57, 71],
+        "服務/助人 (Service)": [14, 30, 46, 58, 72],
+        "憐憫 (Mercy)": [7, 22, 37, 52, 66],
+        "施予 (Giving)": [8, 23, 38, 53, 67],
+        "款待 (Hospitality)": [15, 32, 45, 60, 78]
+    };
+
+    let chartInstance = null;
+
+    function calculateResult() {
+        const form = document.getElementById("quizForm");
+        if (!form.checkValidity()) {
+            alert("請確保每一題都已作答，不要跳過任何敘述！");
+            return;
+        }
+
+        const scores = [];
+        const labels = Object.keys(giftCategories);
+
+        labels.forEach(category => {
+            let total = 0;
+            giftCategories[category].forEach(qNum => {
+                const element = document.querySelector(`input[name="q${qNum}"]:checked`);
+                if(element) total += parseInt(element.value);
+            });
+            scores.push(total);
+        });
+
+        document.getElementById("quizForm").style.display = "none";
+        document.getElementById("result-section").style.display = "block";
+
+        const ctx = document.getElementById('giftChart').getContext('2d');
+        if(chartInstance) chartInstance.destroy();
+        
+        chartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '恩賜得分',
+                    data: scores,
+                    backgroundColor: '#4A90E2',
+                }]
+            },
+            options: {
+                scales: { y: { beginAtZero: true, max: 30 } }
+            }
+        });
+        window.scrollTo(0, 0);
+    }
+
+    // 註冊 Service Worker (PWA 必備)
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js');
+        });
+    }
+</script>
+</body>
+</html>

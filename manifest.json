@@ -1,0 +1,21 @@
+{
+  "name": "屬靈恩賜測驗",
+  "short_name": "恩賜測驗",
+  "description": "幫助發掘您的屬靈恩賜",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f0f2f5",
+  "theme_color": "#4A90E2",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
